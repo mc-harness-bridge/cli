@@ -63,7 +63,9 @@ bridge --profile analysis analysis resume
 bridge --profile analysis rpc info '{}'
 ```
 
-Each create call requests a fresh capture. Use the returned `snapshotId`, `size`, and `sha256` for download. The CLI downloads the server's ZIP in chunks into the output directory, checks its size and SHA-256, then renames the verified file into place. A failed download preserves an existing destination file. Use generic `rpc METHOD [JSON]` for other methods the Mod exposes.
+Every `snapshot create` call captures the current world and returns metadata for the new snapshot. To retrieve an earlier snapshot, run `snapshot list` and use a retained entry's `snapshotId`, `size`, and `sha256` with `snapshot download`. The download reads the ZIP stored under that ID, checks its size and SHA-256, then renames the verified file into place. A failed download preserves an existing destination file.
+
+Use `bridge --profile source rpc snapshot.read '{"snapshotId":"SNAPSHOT_ID","offset":0,"length":65536}'` to read a byte range of a retained snapshot directly. The result includes base64 data, the offset, the total size, and the end-of-file flag.
 
 ## Prepare an analysis instance
 
