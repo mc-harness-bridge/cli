@@ -21,7 +21,7 @@ case "$(uname -m)" in
     *) printf '%s\n' 'Unsupported CPU architecture' >&2; exit 2 ;;
 esac
 name=bridge-$version-$os-$arch
-expected=$(awk -v name="$name" '$2 == name { print $1 }' "$release_dir/SHA256SUMS")
+expected=$(awk -v name="$name" '{ sub(/\r$/, "") } $2 == name { print $1 }' "$release_dir/SHA256SUMS")
 if [ "$os" = linux ]; then
     actual=$(sha256sum < "$release_dir/$name")
 else

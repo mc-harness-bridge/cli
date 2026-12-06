@@ -20,7 +20,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Build failed for $target" }
         "$((Get-FileHash $path -Algorithm SHA256).Hash.ToLowerInvariant())  $name"
     }
-    $hashes | Set-Content -Encoding ascii (Join-Path $Output 'SHA256SUMS')
+    $manifest = ($hashes -join "`n") + "`n"
+    $manifest | Set-Content -NoNewline -Encoding ascii (Join-Path $Output 'SHA256SUMS')
 } finally {
     $env:GOOS = $originalOS
     $env:GOARCH = $originalArch
