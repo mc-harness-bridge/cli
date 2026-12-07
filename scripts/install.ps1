@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^v[0-9][A-Za-z0-9._-]*$')][string]$Version,
     [string]$ReleaseDirectory = 'dist',
+    [switch]$Online,
     [string]$Destination = (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'mc-harness-bridge/bin')
 )
 $ErrorActionPreference = 'Stop'
