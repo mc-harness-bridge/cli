@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-version=${1:?usage: install.sh VERSION [RELEASE_DIRECTORY] [DESTINATION]}
+version=${1:?usage: install.sh VERSION [RELEASE_DIRECTORY|--online] [DESTINATION]}
 case "$version" in
     v[0-9]*) ;;
     *) printf '%s\n' 'Invalid version' >&2; exit 2 ;;
@@ -21,6 +21,13 @@ case "$(uname -m)" in
     *) printf '%s\n' 'Unsupported CPU architecture' >&2; exit 2 ;;
 esac
 name=bridge-$version-$os-$arch
+if [ "$release_dir" = --online ]; then
+    release_dir=$(mktemp -d)
+    trap 'rm -f "$release_dir/SHA256SUMS" "$release_dir/$name"; rmdir "$release_dir"' 0
+    base="https://github.com/mc-harness-bridge/cli/releases/download/$version"
+    curl -fsSL "$base/SHA256SUMS" -o "$release_dir/SHA256SUMS"
+    curl -fsSL "$base/$name" -o "$release_dir/$name"
+fi
 expected=$(awk -v name="$name" '{ sub(/\r$/, "") } $2 == name { print $1 }' "$release_dir/SHA256SUMS")
 if [ "$os" = linux ]; then
     actual=$(sha256sum < "$release_dir/$name")
