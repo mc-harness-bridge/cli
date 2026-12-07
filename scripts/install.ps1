@@ -5,10 +5,26 @@ param(
     [string]$Destination = (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'mc-harness-bridge/bin')
 )
 $ErrorActionPreference = 'Stop'
-$arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
-    'X64' { 'amd64' }
-    'Arm64' { 'arm64' }
-    default { throw 'Unsupported CPU architecture' }
+if (-not [Environment]::Is64BitOperatingSystem) {
+    throw 'Bridge requires 64-bit Windows (x64 or ARM64).'
+}
+$nativeArchitecture = Get-CimInstance -ClassName Win32_Processor -ErrorAction SilentlyContinue |
+    Select-Object -First 1 -ExpandProperty Architecture
+if ($null -eq $nativeArchitecture) {
+    $reportedArchitecture = $env:PROCESSOR_ARCHITEW6432
+    if (-not $reportedArchitecture) { $reportedArchitecture = $env:PROCESSOR_ARCHITECTURE }
+    $arch = switch ($reportedArchitecture) {
+        'AMD64' { 'amd64' }
+        'ARM64' { 'arm64' }
+    }
+} else {
+    $arch = switch ($nativeArchitecture) {
+        9 { 'amd64' }
+        12 { 'arm64' }
+    }
+}
+if (-not $arch) {
+    throw 'Could not detect a supported Windows architecture (x64 or ARM64).'
 }
 $name = "bridge-$Version-windows-$arch.exe"
 $temporary = $null
@@ -17,8 +33,8 @@ try {
         $temporary = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("bridge-" + [guid]::NewGuid()))
         $ReleaseDirectory = $temporary.FullName
         $base = "https://github.com/mc-harness-bridge/cli/releases/download/$Version"
-        Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile (Join-Path $ReleaseDirectory 'SHA256SUMS')
-        Invoke-WebRequest -Uri "$base/$name" -OutFile (Join-Path $ReleaseDirectory $name)
+        Invoke-WebRequest -UseBasicParsing -Uri "$base/SHA256SUMS" -OutFile (Join-Path $ReleaseDirectory 'SHA256SUMS')
+        Invoke-WebRequest -UseBasicParsing -Uri "$base/$name" -OutFile (Join-Path $ReleaseDirectory $name)
     }
     $file = Join-Path $ReleaseDirectory $name
     $entry = Get-Content (Join-Path $ReleaseDirectory 'SHA256SUMS') |
